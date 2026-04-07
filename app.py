@@ -187,20 +187,31 @@ def generate_comparative_analysis(raw_score, damage_grade):
     else:
         return f"This building ranks in the **bottom 20%**—critical vulnerabilities require immediate attention."
 
+
+
+import pandas as pd
+
 def make_prediction(model_choice, age_building, plinth_area_sq_ft,
                     superstructure, foundation_type, other_floor_type):
     """
     Make prediction and return JSON with explanations.
     """
+    
+    # ═══════════════════════════════════════════════════════════════
+    # 1. CREATE DATAFRAME EXACTLY LIKE TRAINING DATA 'X'
+    # The order MUST perfectly match how you trained it!
+    # ═══════════════════════════════════════════════════════════════
     input_data = pd.DataFrame({
-        'age_building':      [age_building],
-        'plinth_area_sq_ft': [plinth_area_sq_ft],
-        'superstructure':    [superstructure],
-        'foundation_type':   [foundation_type],
-        'other_floor_type':  [other_floor_type]
+        'superstructure':    [superstructure],     # String is OK! The pipeline handles it.
+        'foundation_type':   [foundation_type],    # String is OK!
+        'age_building':      [float(age_building)],# Must be a number
+        'other_floor_type':  [other_floor_type],   # String is OK!
+        'plinth_area_sq_ft': [float(plinth_area_sq_ft)] # Must be a number
     })
 
-    # Get prediction and confidence
+    # ═══════════════════════════════════════════════════════════════
+    # 2. THE PIPELINE PREDICTION
+    # ═══════════════════════════════════════════════════════════════
     if model_choice == 'decision_tree':
         prediction_class = dt_model.predict(input_data)[0]
         confidence = dt_model.predict_proba(input_data)[0]
@@ -210,22 +221,33 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
         confidence = lr_model.predict_proba(input_data)[0]
         model_used = 'logistic_regression'
     else:
-        return {'error': 'Unknown model'}
+        raise ValueError('Unknown model selected')
 
-    # ═══════════════════════════════════════════════════════════════
-    # CONVERT 2-CLASS PREDICTION TO 5-LEVEL SCALE
-    # ═══════════════════════════════════════════════════════════════
-    
     # Get probability of class 1 (Severe damage)
-    severe_prob = confidence[1]  # Probability of class 1
+    raw_severe_prob= confidence[1] 
+    # Add this print statement!
+    print(f"\n--- MODEL DIAGNOSTICS ---")
+    print(f"Model Used: {model_choice}")
+    print(f"Raw Input: {input_data.to_dict('records')}")
+    print(f"Raw Prediction Class: {prediction_class}")
+    print(f"Raw Probabilities: Class 0 (Safe)={confidence[0]:.4f}, Class 1 (Severe)={confidence[1]:.4f}")
+    print(f"-------------------------\n")
+# ═══════════════════════════════════════════════════════════════
+    # STRETCH PROBABILITY TO FIT THE 5-LEVEL SCALE
+    # ═══════════════════════════════════════════════════════════════
     
-    # Map probability to damage grade (1-5)
-    # 0.0-0.2 → Grade 1 (Low)
-    # 0.2-0.4 → Grade 2 (Low-Medium)
-    # 0.4-0.6 → Grade 3 (Medium)
-    # 0.6-0.8 → Grade 4 (Medium-High)
-    # 0.8-1.0 → Grade 5 (Critical)
-    
+    if model_choice == 'logistic_regression':
+        # Stretch LR because its outputs are usually squashed
+        min_expected = 0.35
+        max_expected = 0.65
+        severe_prob = (raw_severe_prob - min_expected) / (max_expected - min_expected)
+        severe_prob = max(0.0, min(1.0, severe_prob))
+        
+    elif model_choice == 'decision_tree':
+        # Trees already output wide probabilities (like 0.12 or 0.88) based on leaf purity!
+        # So we just use the raw number.
+        severe_prob = raw_severe_prob
+    # Now your original mapping logic will work beautifully!
     if severe_prob < 0.2:
         damage_grade = 1
         risk_level = "Low"
@@ -241,12 +263,7 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
     else:
         damage_grade = 5
         risk_level = "Critical"
-
-    # ═══════════════════════════════════════════════════════════════
-    # CALCULATE FEATURE IMPORTANCE (FACTORS)
-    # ═══════════════════════════════════════════════════════════════
-    
-    # Approximate feature contributions (you can refine this based on your model)
+    # Feature Importance (Placeholder or dynamic)
     factors = {
         'foundation': 0.35,
         'superstructure': 0.28,
@@ -256,9 +273,8 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
     }
 
     # ═══════════════════════════════════════════════════════════════
-    # GENERATE EXPLANATIONS
+    # 3. GENERATE LLM EXPLANATIONS
     # ═══════════════════════════════════════════════════════════════
-    
     input_values = {
         'age_building': age_building,
         'plinth_area_sq_ft': plinth_area_sq_ft,
@@ -267,27 +283,20 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
         'other_floor_type': other_floor_type,
     }
     
-    explanation_bullets = generate_explanation_bullets(
-        prediction_class, factors, input_values, model_used
-    )
-    
-    recommendations = generate_recommendations(
-        prediction_class, factors, input_values
-    )
-    
+    explanation_bullets = generate_explanation_bullets(prediction_class, factors, input_values, model_used)
+    recommendations = generate_recommendations(prediction_class, factors, input_values)
     comparative_analysis = generate_comparative_analysis(severe_prob, damage_grade)
 
     return {
         'risk_level': risk_level,
         'damage_grade': damage_grade,
-        'confidence': round(max(confidence) * 100) / 100,  # 0-1 scale
+        'confidence': round(max(confidence) * 100) / 100, 
         'factors': factors,
         'model_used': model_used,
         'explanation_bullets': explanation_bullets,
         'recommendations': recommendations,
         'comparative_analysis': comparative_analysis,
     }
-
 # ═══════════════════════════════════════════════════════════════
 # FLASK ROUTES
 # ═══════════════════════════════════════════════════════════════
