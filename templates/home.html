@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% set active_page = "home" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-tag page-in">
+      <span class="hero-tag-dot"></span>
+      AI-Powered Risk Analysis
+    </div>
+
+    <h1 class="page-in-2">
+      PREDICT
+      <em>EARTHQUAKE</em>
+      DAMAGE
+    </h1>
+
+    <p class="hero-desc page-in-3">
+      Enter seismic parameters — magnitude, focal depth, and building age —
+      to instantly estimate structural damage levels using our trained machine
+      learning model.
+    </p>
+
+    <div class="hero-actions page-in-4">
+      <a href="{{ url_for('predict') }}" class="btn-primary">
+        ⚡ Start Prediction
+      </a>
+      <a href="{{ url_for('about') }}" class="btn-secondary">
+        Learn More →
+      </a>
+    </div>
+
+    <div class="hero-stats page-in-4">
+      <div class="stat-item">
+        <div class="stat-num">3</div>
+        <div class="stat-label">Input Params</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">10.0</div>
+        <div class="stat-label">Max Magnitude</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">&lt;1s</div>
+        <div class="stat-label">Prediction Time</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seismic rings visual -->
+  <div class="hero-visual">
+    <svg viewBox="0 0 540 540" xmlns="http://www.w3.org/2000/svg">
+      <circle class="ring" cx="270" cy="270" r="230"/>
+      <circle class="ring" cx="270" cy="270" r="230"/>
+      <circle class="ring" cx="270" cy="270" r="230"/>
+      <circle fill="rgba(200,117,42,0.6)" cx="270" cy="270" r="8"/>
+      <circle fill="none" stroke="rgba(200,117,42,0.15)" stroke-width="1" cx="270" cy="270" r="100"/>
+      <circle fill="none" stroke="rgba(200,117,42,0.1)"  stroke-width="1" cx="270" cy="270" r="170"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ═══ FEATURE CARDS ═══ -->
+<section class="features">
+  <div class="feat-card page-in-2">
+    <span class="feat-icon">📐</span>
+    <h3>Magnitude Analysis</h3>
+    <p>Input Richter or Moment Magnitude scale values from 0–10 to model energy release and ground shaking intensity.</p>
+  </div>
+  <div class="feat-card page-in-3">
+    <span class="feat-icon">🏗️</span>
+    <h3>Structural Assessment</h3>
+    <p>Building age is a critical factor — older structures face significantly higher damage risk under identical seismic conditions.</p>
+  </div>
+  <div class="feat-card page-in-4">
+    <span class="feat-icon">📍</span>
+    <h3>Focal Depth Modeling</h3>
+    <p>Shallow earthquakes (under 70 km) cause far greater surface damage than deep-focus events of the same magnitude.</p>
+  </div>
+</section>
+
+{% endblock %}

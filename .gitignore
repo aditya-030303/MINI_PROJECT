@@ -1,0 +1,18 @@
+# Virtual Environment
+venv/
+env/
+.env
+
+# Python Bytecode
+__pycache__/
+*.py[cod]
+
+# Large ML files (Optional: if they are >100MB)
+*.h5
+*.pkl
+*.pt
+data/raw/
+
+Database/*.sqlite
+# OS files
+.DS_Store
