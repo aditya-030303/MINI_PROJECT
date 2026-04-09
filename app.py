@@ -191,26 +191,30 @@ def generate_comparative_analysis(raw_score, damage_grade):
 
 import pandas as pd
 
+import pandas as pd
+
 def make_prediction(model_choice, age_building, plinth_area_sq_ft,
                     superstructure, foundation_type, other_floor_type):
     """
     Make prediction and return JSON with explanations.
     """
-    
+    print(f"--- DEBUGGING INCOMING DATA ---")
+    print(f"Superstructure: '{superstructure}' (Type: {type(superstructure)})")
+    print(f"Age: '{age_building}' (Type: {type(age_building)})")
+    print(f"-------------------------------")
     # ═══════════════════════════════════════════════════════════════
-    # 1. CREATE DATAFRAME EXACTLY LIKE TRAINING DATA 'X'
-    # The order MUST perfectly match how you trained it!
+    # 1. CREATE DATAFRAME EXACTLY LIKE TRAINING DATA 'X' 📊
     # ═══════════════════════════════════════════════════════════════
     input_data = pd.DataFrame({
-        'superstructure':    [superstructure],     # String is OK! The pipeline handles it.
-        'foundation_type':   [foundation_type],    # String is OK!
-        'age_building':      [float(age_building)],# Must be a number
-        'other_floor_type':  [other_floor_type],   # String is OK!
-        'plinth_area_sq_ft': [float(plinth_area_sq_ft)] # Must be a number
+        'superstructure':    [superstructure], 
+        'foundation_type':   [foundation_type],   
+        'age_building':      [float(age_building)],
+        'other_floor_type':  [other_floor_type],   
+        'plinth_area_sq_ft': [float(plinth_area_sq_ft)] 
     })
 
     # ═══════════════════════════════════════════════════════════════
-    # 2. THE PIPELINE PREDICTION
+    # 2. THE PIPELINE PREDICTION 🤖
     # ═══════════════════════════════════════════════════════════════
     if model_choice == 'decision_tree':
         prediction_class = dt_model.predict(input_data)[0]
@@ -224,18 +228,19 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
         raise ValueError('Unknown model selected')
 
     # Get probability of class 1 (Severe damage)
-    raw_severe_prob= confidence[1] 
-    # Add this print statement!
+    raw_severe_prob = confidence[1] 
+    
+    # Diagnostics 🛠️
     print(f"\n--- MODEL DIAGNOSTICS ---")
     print(f"Model Used: {model_choice}")
     print(f"Raw Input: {input_data.to_dict('records')}")
     print(f"Raw Prediction Class: {prediction_class}")
     print(f"Raw Probabilities: Class 0 (Safe)={confidence[0]:.4f}, Class 1 (Severe)={confidence[1]:.4f}")
     print(f"-------------------------\n")
-# ═══════════════════════════════════════════════════════════════
-    # STRETCH PROBABILITY TO FIT THE 5-LEVEL SCALE
+
     # ═══════════════════════════════════════════════════════════════
-    
+    # 3. STRETCH PROBABILITY TO FIT THE 5-LEVEL SCALE 📏
+    # ═══════════════════════════════════════════════════════════════
     if model_choice == 'logistic_regression':
         # Stretch LR because its outputs are usually squashed
         min_expected = 0.35
@@ -244,10 +249,10 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
         severe_prob = max(0.0, min(1.0, severe_prob))
         
     elif model_choice == 'decision_tree':
-        # Trees already output wide probabilities (like 0.12 or 0.88) based on leaf purity!
-        # So we just use the raw number.
+        # Trees already output wide probabilities based on leaf purity!
         severe_prob = raw_severe_prob
-    # Now your original mapping logic will work beautifully!
+
+    # Original mapping logic
     if severe_prob < 0.2:
         damage_grade = 1
         risk_level = "Low"
@@ -263,6 +268,7 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
     else:
         damage_grade = 5
         risk_level = "Critical"
+
     # Feature Importance (Placeholder or dynamic)
     factors = {
         'foundation': 0.35,
@@ -273,7 +279,7 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
     }
 
     # ═══════════════════════════════════════════════════════════════
-    # 3. GENERATE LLM EXPLANATIONS
+    # 4. GENERATE LLM EXPLANATIONS 💬
     # ═══════════════════════════════════════════════════════════════
     input_values = {
         'age_building': age_building,
