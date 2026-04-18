@@ -7,6 +7,7 @@ Run this once before starting the app.
 import mysql.connector
 from mysql.connector import Error
 from dotenv import load_dotenv
+import os 
 
 load_dotenv() # This loads the variables from .env
 

@@ -12,6 +12,12 @@ from sklearn.metrics import accuracy_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.utils.validation import check_is_fitted
+#for Decision Tree
+from category_encoders import OrdinalEncoder
+from sklearn.metrics import accuracy_score
+from sklearn.tree import DecisionTreeClassifier, plot_tree
+from sklearn.pipeline import Pipeline, make_pipeline
+import pickle
 
 warnings.simplefilter(action="ignore", category=FutureWarning)
 
@@ -58,52 +64,67 @@ def wrangle(db_path):
     
     return df
 
-df = wrangle("Database/nepal.sqlite")
 
+df = wrangle("Database/nepal.sqlite")
+print("for Logistic regression")
 #for Logistic 
 target = "severe_damage"
 X = df[["superstructure","foundation_type","age_building","other_floor_type","plinth_area_sq_ft"]]
-y = df["severe_damage"]
+y = df[target]
+print(X['superstructure'].unique())
+print(X['foundation_type'].unique())
+print(X['other_floor_type'].unique())
+# X_train, X_test, y_train, y_test = train_test_split(
+#     X,y, test_size=0.2,random_state=42#to keep the same data in train and test split everytime, and 42 is random number
+# )
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X,y, test_size=0.2,random_state=42#to keep the same data in train and test split everytime, and 42 is random number
-)
+# acc_baseline = y_train.value_counts(normalize=True).max()
 
-acc_baseline = y_train.value_counts(normalize=True).max()
+# # Build model
+# lr_model = make_pipeline(
+#     OneHotEncoder(use_cat_names=True),
+#     LogisticRegression()
+# )
+# # Fit model to training data
+# lr_model.fit(X_train,y_train)
 
-# Build model
-lr_model = make_pipeline(
-    OneHotEncoder(use_cat_names=True),
-    LogisticRegression()
-)
-# Fit model to training data
-lr_model.fit(X_train,y_train)
+# acc_train = accuracy_score(y_train,lr_model.predict(X_train))
+# acc_test = lr_model.score(X_test,y_test)
 
-# acc_train = accuracy_score(y_train,model.predict(X_train))
-# acc_test = model.score(X_test,y_test)
-
-# y_train_pred_proba = model.predict_proba(X_train)
-# print(y_train_pred_proba[:5])
+# # y_train_pred_proba = model.predict_proba(X_train)
+# # print(y_train_pred_proba[:5])
 # #left col=negetive class, right col=positive class
 
-
-#for Decision Tree
-from category_encoders import OrdinalEncoder
-from sklearn.metrics import accuracy_score
-from sklearn.tree import DecisionTreeClassifier, plot_tree
-from sklearn.pipeline import Pipeline, make_pipeline
-
-# Build Model
-dt_model = make_pipeline(
-    OrdinalEncoder(), DecisionTreeClassifier(max_depth=5,random_state=42)
-)
-# Fit model to training data
-dt_model.fit(X_train,y_train)
+# test_acc = lr_model.score(X_test,y_test)
+# print("Test Accuracy:", round(test_acc, 2))
+# # print("data:",X_train[1:2])
+# # print(lr_model.predict(X_train[1:2]))
+# # print(lr_model.predict_proba(X_train[1:2])[0])
 
 
-import pickle
+# print("for Decision tree")
+# #baseline accuracy for decision tree 
+# acc_baseline = df["severe_damage"].value_counts(normalize=True).max()
+# print("Baseline Accuracy:", round(acc_baseline, 2))
+# # Build Model
+# dt_model = make_pipeline(
+#     OrdinalEncoder(), DecisionTreeClassifier(max_depth=5,random_state=42)
+# )#the oridinal encoder has default value of 0 for unseen categories, so it will not throw error when it encounter unseen category in test data, and the decision tree will learn the patterns in the data and make predictions based on those patterns. The max_depth parameter limits the depth of the tree to prevent overfitting, and random_state ensures reproducibility of results.
+# # Fit model to training data
+# dt_model.fit(X_train,y_train)
 
-# Assuming your trained models are named 'dt_model' and 'lr_model'
-# The 'wb' means "write binary"
-pickle.dump(dt_model, open('decision_tree.pkl', 'wb'))
-pickle.dump(lr_model, open('logistic_regression.pkl', 'wb'))
+# #testing decision tree
+# acc_train = accuracy_score(y_train,dt_model.predict(X_train))
+
+# print("Training Accuracy:", round(acc_train, 2))
+
+# test_acc = dt_model.score(X_test,y_test)
+# print("Test Accuracy:", round(test_acc, 2))
+# # print(dt_model.predict([["Stone, mud mortar",'Mud mortar-Stone/Brick', 20.0,"TImber/Bamboo-Mud",360.0]]))
+# # print(dt_model.predict_proba(X_train[1:2]))
+
+
+# # # Assuming your trained models are named 'dt_model' and 'lr_model'
+# # # The 'wb' means "write binary"
+# pickle.dump(dt_model, open('decision_tree.pkl', 'wb'))
+# pickle.dump(lr_model, open('logistic_regression.pkl', 'wb'))

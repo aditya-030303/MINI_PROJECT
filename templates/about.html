@@ -15,7 +15,7 @@
     </h1>
     <p class="page-in-3">
       SEISMOS uses a supervised machine learning model trained on historical
-      seismic event data to estimate structural damage levels based on three
+      seismic event data to estimate structural damage levels based on five
       key input parameters.
     </p>
   </div>
@@ -56,41 +56,51 @@
     </div>
   </div>
 
-  <!-- Parameters -->
-  <div class="about-section page-in-4">
-    <h2>Input Parameters</h2>
-    <table class="parameter-table">
-      <thead>
-        <tr>
-          <th>Parameter</th>
-          <th>Description</th>
-          <th>Unit</th>
-          <th>Typical Range</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>magnitude</td>
-          <td>Moment magnitude of the seismic event</td>
-          <td>Mw</td>
-          <td>2.0 – 9.5</td>
-        </tr>
-        <tr>
-          <td>age</td>
-          <td>Age of the building at time of earthquake</td>
-          <td>Years</td>
-          <td>0 – 150</td>
-        </tr>
-        <tr>
-          <td>depth</td>
-          <td>Focal depth of earthquake below surface</td>
-          <td>km</td>
-          <td>0 – 700</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
+<div class="about-section">
+  <h2>Input Parameters</h2>
+  <table class="parameter-table">
+    <thead>
+      <tr>
+        <th>Parameter</th>
+        <th>Description</th>
+        <th>Unit</th>
+        <th>Typical Range / Values</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>superstructure_type</td>
+        <td>Primary structural system of the building</td>
+        <td>Category</td>
+        <td>RC, Brick, Timber, Mud-Mortar</td>
+      </tr>
+      <tr>
+        <td>foundation_type</td>
+        <td>Base construction supporting the structure</td>
+        <td>Category</td>
+        <td>Mud-Mortar,RC,Cement,Bamboo/Timber</td>
+      </tr>
+      <tr>
+        <td>building_age</td>
+        <td>Years since original construction</td>
+        <td>Years</td>
+        <td>0 – 200</td>
+      </tr>
+      <tr>
+        <td>plinth_area</td>
+        <td>Total floor area at the ground level</td>
+        <td>Sq. Ft / m²</td>
+        <td>70 – 2000</td>
+      </tr>
+      <tr>
+        <td>other_material</td>
+        <td>Secondary materials used in the build</td>
+        <td>Category</td>
+        <td>Timber/Bamboo,Timber/Plank,RCC/RB/RBC</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
   <!-- Damage levels -->
   <div class="about-section page-in-4">
     <h2>Damage Classifications</h2>

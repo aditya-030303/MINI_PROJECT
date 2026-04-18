@@ -1,5 +1,8 @@
-{% extends "base.html" %} {% set active_page = "predict" %} {% block title
-%}Predict{% endblock %} {% block content %}
+{% extends "base.html" %} 
+{% set active_page = "predict" %} 
+{% block title %}Predict{% endblock %} 
+
+{% block content %}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
@@ -90,6 +93,7 @@
     background: var(--low);
     animation: pulse 2s infinite;
   }
+
 
   @keyframes pulse {
     0%,
@@ -375,19 +379,31 @@
     opacity: 0;
   }
 
-  .spinner {
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 20px;
-    height: 20px;
-    border: 2px solid rgba(0, 0, 0, 0.25);
-    border-top-color: #0a0c10;
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-  }
+.spinner {
+  width: 16px;  /* Use an even number */
+  height: 16px; /* Use an even number */
+  border: 2px solid rgba(255, 87, 34, 0.2);
+  border-top: 2px solid #ff5722;
+  border-radius: 50%;
+  
+  /* This prevents the size from changing based on border width */
+  box-sizing: border-box; 
+  
+  /* Fixes the "jumping" relative to text */
+  vertical-align: middle; 
+  display: inline-block;
+  
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  transform-origin: center; /* Forces rotation around the exact middle */
+}
 
   .predict-btn.loading .spinner {
     display: block;
@@ -663,6 +679,25 @@
   .api-info code .c {
     color: var(--muted);
   }
+
+  /* Make the rendered AI Markdown look beautiful */
+.markdown-body h1, .markdown-body h2, .markdown-body h3 {
+    color: #f3f4f6;
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+    border-bottom: 1px solid #374151;
+    padding-bottom: 5px;
+}
+.markdown-body strong {
+    color: #60a5fa; /* Makes bold text stand out in a nice blue */
+}
+.markdown-body ul, .markdown-body ol {
+    margin-left: 20px;
+    margin-bottom: 15px;
+}
+.markdown-body li {
+    margin-bottom: 5px;
+}
 </style>
 
 <div class="predict-container">
@@ -845,6 +880,22 @@
           </div>
 
           <div class="factors" id="factorBars"></div>
+         
+         
+          <div id="ai-section" style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #222733; display: none;">
+  <div class="card-title" style="font-size: 0.9em; color: #a0aec0; margin-bottom: 10px;">Expert Consultant</div>
+  
+  <button id="askAiBtn" onclick="fetchAiReport()" style="width: 100%; padding: 12px; background: linear-gradient(135deg, #f6a53b 0%, #524814 100%); color: white; border: ; border-radius: 6px; cursor: pointer; font-family: 'IBM Plex Mono', monospace; font-weight: bold; transition: opacity 0.2s;">
+    🤖 Generate AI Retrofitting Report
+  </button>
+  
+  <div id="loadingText" style="display: none; color: #f0fa60; font-size: 0.85em; text-align: center; margin-top: 10px;">
+    <div class="spinner" style="display: inline-block; border-color: #daedaa; border-right-color: transparent; margin-right: 5px;"></div>
+    Drafting report based on building codes (15-30s)...
+  </div>
+
+ <div id="reportContainer" class="markdown-body" style="display: none; margin-top: 15px; padding: 20px; background-color: #1e222d; border-radius: 8px; color: #d1d5db; font-size: 0.9rem; line-height: 1.7; border: 1px solid #374151; max-height: 500px; overflow-y: auto; text-align: left;"></div>
+</div>
         </div>
       </div>
 
@@ -918,36 +969,6 @@
         '<span style="color:var(--lr)">Logistic Regression</span> — probability outputs · well-calibrated confidence';
     }
   }
-
-  /* ── Risk lookup tables (mirrors typical earthquake dataset weights) ── */
-  const SUP_RISK = {
-    stone_mud: 85,
-    brick_cement: 42,
-    adobe_mud: 92,
-    stone_cement: 48,
-    rc_non_engineered: 32,
-    timber: 62,
-    brick_mud: 78,
-    bamboo: 68,
-    stone: 58,
-    rc_engineered: 12,
-    other: 52,
-  };
-
-  const FOUND_RISK = {
-    mud_mortar_stone_brick: 85,
-    rc: 12,
-    cement_stone_brick: 40,
-    bamboo_timber: 65,
-    other: 55,
-  };
-
-  const FLOOR_RISK = {
-    timber_bamboo_mud: 70,
-    not_applicable: 45,
-    timber_planck: 52,
-    rcc_rb_rbc: 15,
-  };
 
   /* ── Charts ── */
   Chart.defaults.color = "#6b7280";
@@ -1096,6 +1117,17 @@
       const data = await res.json();
       showResult(data, activeModel);
 
+      // --- NEW: Prepare AI Data ---
+      window.latestPayload = payload; // Save inputs globally
+      window.latestResult = data;     // Save ML math globally
+      
+      // Reset the AI UI
+      document.getElementById("ai-section").style.display = "block";
+      document.getElementById("askAiBtn").style.display = "block";
+      document.getElementById("reportContainer").style.display = "none";
+      document.getElementById("reportContainer").innerText = "";
+      // ----------------------------
+
     } catch (err) {
       console.error("Strict Prediction Mode Error:", err.message);
       
@@ -1119,6 +1151,7 @@
   function showResult(data, model) {
     document.getElementById("resultIdle").style.display = "none";
     document.getElementById("resultActive").style.display = "block";
+
 
     const level = (data.risk_level || "unknown").toLowerCase();
     const badge = document.getElementById("riskBadge");
@@ -1177,5 +1210,50 @@
     document.getElementById("resultCard").style.borderColor =
       glowMap[level] || "#222733";
   }
+
+  /* ── AI Consultant Logic ── */
+  async function fetchAiReport() {
+    const btn = document.getElementById("askAiBtn");
+    const loading = document.getElementById("loadingText");
+    const container = document.getElementById("reportContainer");
+
+    // UI Updates
+    btn.style.display = "none";
+    loading.style.display = "block";
+
+    // Package the data saved from the last ML run
+    const aiPayload = {
+      building_inputs: window.latestPayload,
+      damage_grade: window.latestResult.damage_grade,
+      risk_level: window.latestResult.risk_level
+    };
+
+    try {
+      const res = await fetch("/api/get_consultant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(aiPayload),
+      });
+
+      if (!res.ok) throw new Error("Server error");
+      const data = await res.json();
+
+      loading.style.display = "none";
+      container.style.display = "block";
+      
+      if (data.expert_report) {
+        // marked.parse() converts **text** into <strong>text</strong> instantly!
+        container.innerHTML = marked.parse(data.expert_report);
+      } else {
+        container.innerText = "❌ Error: Could not generate report.";
+      }
+    } catch (err) {
+      console.error(err);
+      loading.style.display = "none";
+      container.style.display = "block";
+      container.innerText = "❌ Connection failed. Please check backend.";
+    }
+  }
+
 </script>
 {% endblock %}

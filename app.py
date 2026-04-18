@@ -6,6 +6,13 @@ import pandas as pd
 import numpy as np
 import os
 from dotenv import load_dotenv
+import os
+from langchain_community.vectorstores import Chroma
+from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.prompts import ChatPromptTemplate
+
+
 
 load_dotenv() # This loads the variables from .env
 
@@ -109,89 +116,87 @@ BASELINE_VALUES = {
     'plinth_area_sq_ft': 800,
 }
 
-def get_feature_explanation(feature_name, value):
-    """Get human-readable explanation for a feature value."""
-    if feature_name in FEATURE_DESCRIPTIONS and value in FEATURE_DESCRIPTIONS[feature_name]:
-        return FEATURE_DESCRIPTIONS[feature_name][value]
-    return {'risk': 'unknown', 'desc': f'{feature_name}: {value}'}
-
-def generate_explanation_bullets(prediction_class, factors, input_values, model_name):
-    """
-    Generate dynamic explanation bullets based on top factors.
-    - prediction_class: 0 (Low) or 1 (Severe)
-    - factors: dict with importance scores {foundation: 0.35, ...}
-    - input_values: dict with actual building parameters
-    - model_name: 'decision_tree' or 'logistic_regression'
-    """
-    bullets = []
-    
-    # Sort factors by importance
-    sorted_factors = sorted(factors.items(), key=lambda x: x[1], reverse=True)
-    
-    # Generate bullets for top 3 factors
-    for factor_name, importance in sorted_factors[:3]:
-        value = input_values.get(factor_name)
-        if value is not None:
-            desc = get_feature_explanation(factor_name, value)
-            importance_pct = round(importance * 100)
-            bullets.append(f"• {desc['desc']} ({importance_pct}% factor influence)")
-    
-    return bullets
-
-def generate_recommendations(prediction_class, factors, input_values):
-    """
-    Generate actionable recommendations based on prediction and input.
-    """
-    recommendations = []
-    
-    # Check most problematic areas
-    sorted_factors = sorted(factors.items(), key=lambda x: x[1], reverse=True)
-    
-    for factor_name, importance in sorted_factors[:2]:
-        value = input_values.get(factor_name)
-        
-        if factor_name == 'superstructure':
-            if value in ['stone_mud', 'brick_mud', 'adobe_mud', 'bamboo']:
-                recommendations.append("⚠ Consider retrofitting superstructure to RC or engineered design")
-        elif factor_name == 'foundation_type':
-            if value == 'mud_mortar_stone_brick':
-                recommendations.append("⚠ Foundation needs reinforcement or rebuilding with RC")
-        elif factor_name == 'other_floor_type':
-            if value == 'timber_bamboo_mud':
-                recommendations.append("⚠ Update floor system to RCC for better safety")
-        elif factor_name == 'age_building':
-            age = input_values.get('age_building', 0)
-            if age > 50:
-                recommendations.append(f"⚠ Building is {age}+ years old—structural audit recommended")
-    
-    if not recommendations:
-        recommendations.append("✓ Building design is resilient. Maintain regular inspections.")
-    
-    return recommendations
-
-def generate_comparative_analysis(raw_score, damage_grade):
-    """
-    Generate text describing building's position relative to others.
-    raw_score: 0-1 normalized risk score
-    """
-    percentile = round(raw_score * 100)
-    
-    if percentile < 20:
-        return f"This building ranks in the **top 20%** for earthquake resilience—excellent protection."
-    elif percentile < 40:
-        return f"This building ranks in the **top 40%**—above-average earthquake resilience."
-    elif percentile < 60:
-        return f"This building is **average**—moderate earthquake resilience, improvements recommended."
-    elif percentile < 80:
-        return f"This building ranks in the **bottom 40%**—below-average resilience, significant upgrades needed."
-    else:
-        return f"This building ranks in the **bottom 20%**—critical vulnerabilities require immediate attention."
 
 
 
 import pandas as pd
+#1. Setup (Run this once when your server starts)
+os.environ["GOOGLE_API_KEY"] = os.getenv("GOOGLE_API_KEY")
+embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+vector_db = Chroma(persist_directory="./my_local_database", embedding_function=embeddings)
 
-import pandas as pd
+# We use the fast '8b' model to avoid server traffic jams!
+llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.2) 
+
+def generate_consultation_report(building_inputs, damage_grade, risk_level):
+    """
+    Takes the ML prediction and generates a full engineering report using local PDFs.
+    """
+    print("🔍 Searching building codes for relevant retrofitting advice...")
+    
+    # 1. Create a smart search query based on the specific house!
+    superstructure = building_inputs['superstructure']
+    search_query = f"How to retrofit and strengthen a {superstructure} building to prevent earthquake damage?"
+    
+    # Grab the top 4 most relevant paragraphs from your PDFs
+    retriever = vector_db.as_retriever(search_kwargs={"k": 4})
+    relevant_docs = retriever.invoke(search_query)
+    context_text = "\n\n".join(doc.page_content for doc in relevant_docs)
+
+    print("🧠 Drafting the expert report...")
+    
+    # 2. THE MEGA-PROMPT 📝
+    # This dictates EXACTLY how the AI should format the output.
+    template = """
+    You are an expert structural engineering consultant in Maharashtra, India.
+    Your job is to provide a highly detailed, professional consulting report for a homeowner.
+    
+    Use the provided 'Building Details' and 'ML Risk Assessment' to understand the situation. 
+    Use the 'Official Guidelines Context' to provide accurate, localized retrofitting advice.
+    If the context does not contain specific advice, rely on general structural engineering best practices, but state that it is general advice.
+
+    IMPORTANT: You are writing this report on behalf of Aditya Khandre, Lead AI Structural Consultant. 
+    Always put this name in the "Prepared By" or "From" section at the top of the report.
+    The date is the current date when the report is generated.
+    =========================================
+    BUILDING DETAILS:
+    - Superstructure: {superstructure}
+    - Foundation: {foundation}
+    - Age: {age} years
+    - Plinth Area: {area} sq ft
+
+    ML RISK ASSESSMENT:
+    - Predicted Damage Grade: {damage_grade} (Scale of 1-5)
+    - Overall Risk Level: {risk_level}
+    =========================================
+
+    OFFICIAL GUIDELINES CONTEXT (From Local PDFs):
+    {context}
+    =========================================
+
+    REQUIREMENTS FOR YOUR RESPONSE:
+    Write a thorough, easy-to-read report using Markdown formatting. Include the following sections:
+    1. **Structural Analysis:** Briefly explain why these specific materials combined with the building's age resulted in this Damage Grade.
+    2. **Immediate Safety Actions:** What should the occupants do right now?
+    3. **Official Retrofitting Recommendations:** Step-by-step instructions on how to reinforce this specific structure, citing the provided context where possible.
+    """
+    
+    prompt = ChatPromptTemplate.from_template(template)
+    
+    # 3. Create the simple chain and run it
+    chain = prompt | llm
+    
+    response = chain.invoke({
+        "superstructure": building_inputs['superstructure'],
+        "foundation": building_inputs['foundation_type'],
+        "age": building_inputs['age_building'],
+        "area": building_inputs['plinth_area_sq_ft'],
+        "damage_grade": damage_grade,
+        "risk_level": risk_level,
+        "context": context_text
+    })
+    
+    return response.content
 
 def make_prediction(model_choice, age_building, plinth_area_sq_ft,
                     superstructure, foundation_type, other_floor_type):
@@ -279,30 +284,34 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
     }
 
     # ═══════════════════════════════════════════════════════════════
+
     # 4. GENERATE LLM EXPLANATIONS 💬
     # ═══════════════════════════════════════════════════════════════
-    input_values = {
-        'age_building': age_building,
-        'plinth_area_sq_ft': plinth_area_sq_ft,
+    inputs = {
         'superstructure': superstructure,
         'foundation_type': foundation_type,
-        'other_floor_type': other_floor_type,
+        'age_building': age_building,
+        'plinth_area_sq_ft': plinth_area_sq_ft
     }
-    
-    explanation_bullets = generate_explanation_bullets(prediction_class, factors, input_values, model_used)
-    recommendations = generate_recommendations(prediction_class, factors, input_values)
-    comparative_analysis = generate_comparative_analysis(severe_prob, damage_grade)
 
+  # The ML did its math...
+# Now tell the AI to write the report!
+    # ai_report_markdown = generate_consultation_report(
+    #     building_inputs=inputs, 
+    #     damage_grade=damage_grade, 
+    #     risk_level=risk_level
+    # )
+
+# Add the report to the JSON you send back to the frontend
     return {
         'risk_level': risk_level,
         'damage_grade': damage_grade,
         'confidence': round(max(confidence) * 100) / 100, 
         'factors': factors,
-        'model_used': model_used,
-        'explanation_bullets': explanation_bullets,
-        'recommendations': recommendations,
-        'comparative_analysis': comparative_analysis,
+        'model_used': model_used
+        # 'expert_report': ai_report_markdown # <-- New!
     }
+    
 # ═══════════════════════════════════════════════════════════════
 # FLASK ROUTES
 # ═══════════════════════════════════════════════════════════════
@@ -357,8 +366,25 @@ def predict():
             if request.is_json:
                 return jsonify(result)
 
-            # Otherwise, render HTML with result
-            return render_template('predict.html', prediction_text=result.get('risk_level', 'Error'))
+            # ═══════════════════════════════════════════════════════════════
+            # 🌟 CHANGED: Package the inputs cleanly for the frontend template
+            # ═══════════════════════════════════════════════════════════════
+            clean_inputs = {
+                'superstructure': superstructure,
+                'foundation_type': foundation_type,
+                'age_building': age_building,
+                'plinth_area_sq_ft': plinth_area_sq_ft
+            }
+
+            # Otherwise, render HTML with result PLUS the data needed for the AI button
+            return render_template(
+                'predict.html', 
+                prediction_text=result.get('risk_level', 'Error'),
+                damage_grade=result.get('damage_grade', 0),
+                raw_inputs=clean_inputs,
+                confidence=result.get('confidence', 0)
+            )
+            # ═══════════════════════════════════════════════════════════════
 
         except (ValueError, KeyError) as e:
             if request.is_json:
@@ -372,6 +398,33 @@ def predict():
                 return render_template('predict.html', prediction_text=f'Model error: {e}')
 
     return render_template('predict.html')
+
+# ═══════════════════════════════════════════════════════════════
+# 🌟 NEW BACKGROUND ROUTE: THE AI CONSULTANT 🌟
+# ═══════════════════════════════════════════════════════════════
+@app.route('/api/get_consultant', methods=['POST'])
+def get_consultant():
+    try:
+        # 1. Catch the JSON data sent by the JavaScript frontend
+        data = request.get_json()
+        
+        print("🚀 Background AI Consultant Triggered! Drafting report...")
+        
+        # 2. Call your LangChain function (Make sure it's imported at the top of app.py!)
+        ai_report_markdown = generate_consultation_report(
+            building_inputs=data.get('building_inputs'),
+            damage_grade=data.get('damage_grade'),
+            risk_level=data.get('risk_level')
+        )
+        
+        print("✅ Report finished! Sending back to frontend.")
+        
+        # 3. Send the finished text back to the browser
+        return jsonify({'expert_report': ai_report_markdown})
+        
+    except Exception as e:
+        print(f"❌ Error generating report: {e}")
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/history')
 def history():

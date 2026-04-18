@@ -19,7 +19,7 @@
     </h1>
 
     <p class="hero-desc page-in-3">
-      Enter seismic parameters — magnitude, focal depth, and building age —
+      Enter Building's structural parameters — Superstructure, Foundation Type, and building age —
       to instantly estimate structural damage levels using our trained machine
       learning model.
     </p>
@@ -35,12 +35,8 @@
 
     <div class="hero-stats page-in-4">
       <div class="stat-item">
-        <div class="stat-num">3</div>
+        <div class="stat-num">5</div>
         <div class="stat-label">Input Params</div>
-      </div>
-      <div class="stat-item">
-        <div class="stat-num">10.0</div>
-        <div class="stat-label">Max Magnitude</div>
       </div>
       <div class="stat-item">
         <div class="stat-num">&lt;1s</div>
@@ -64,20 +60,34 @@
 
 <!-- ═══ FEATURE CARDS ═══ -->
 <section class="features">
-  <div class="feat-card page-in-2">
-    <span class="feat-icon">📐</span>
-    <h3>Magnitude Analysis</h3>
-    <p>Input Richter or Moment Magnitude scale values from 0–10 to model energy release and ground shaking intensity.</p>
+  <div class="feat-card">
+    <span class="feat-icon">🏛️</span>
+    <h3>Superstructure Type</h3>
+    <p>The primary load-bearing system, such as masonry or RC frame, which determines structural ductility during seismic events.</p>
   </div>
-  <div class="feat-card page-in-3">
-    <span class="feat-icon">🏗️</span>
-    <h3>Structural Assessment</h3>
-    <p>Building age is a critical factor — older structures face significantly higher damage risk under identical seismic conditions.</p>
+
+  <div class="feat-card">
+    <span class="feat-icon">⚓</span>
+    <h3>Foundation Type</h3>
+    <p>Categorizes the building base (e.g., mud-mortar, cement, or raft) to assess stability against ground displacement.</p>
   </div>
-  <div class="feat-card page-in-4">
-    <span class="feat-icon">📍</span>
-    <h3>Focal Depth Modeling</h3>
-    <p>Shallow earthquakes (under 70 km) cause far greater surface damage than deep-focus events of the same magnitude.</p>
+
+  <div class="feat-card">
+    <span class="feat-icon">⏳</span>
+    <h3>Building Age</h3>
+    <p>A critical metric for material degradation and determining which historical seismic building codes were applied.</p>
+  </div>
+
+  <div class="feat-card">
+    <span class="feat-icon">📏</span>
+    <h3>Plinth Area</h3>
+    <p>The total square footage of the ground floor, influencing the building's center of mass and inertial force response.</p>
+  </div>
+
+  <div class="feat-card">
+    <span class="feat-icon">🧱</span>
+    <h3>Other Material Type</h3>
+    <p>Secondary materials used in construction that contribute to the overall stiffness and non-structural damage risk.</p>
   </div>
 </section>
 
