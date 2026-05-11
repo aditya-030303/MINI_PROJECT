@@ -26,7 +26,7 @@ Update the MySQL credentials in `app.py` if needed (currently set to):
 Edit the connection string in `app.py` line 18:
 
 ```python
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:adityakhandre8767@localhost:3306/seismos'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:'your-db-password'@localhost:3306/seismos'
 ```
 
 ### 3. Initialize Database
