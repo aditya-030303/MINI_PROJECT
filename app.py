@@ -6,7 +6,6 @@ import pandas as pd
 import numpy as np
 import os
 from dotenv import load_dotenv
-import os
 from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -82,51 +81,18 @@ class Prediction(db.Model):
 # EXPLANATION GENERATORS
 # ═══════════════════════════════════════════════════════════════
 
-FEATURE_DESCRIPTIONS = {
-    'superstructure': {
-        'rc_engineered': {'risk': 'low', 'desc': 'Engineered RC structure with superior seismic design'},
-        'rc_non_engineered': {'risk': 'medium', 'desc': 'RC structure without design engineering'},
-        'brick_cement': {'risk': 'medium', 'desc': 'Brick with cement mortar—moderate resistance'},
-        'stone_cement': {'risk': 'medium', 'desc': 'Stone with cement mortar—moderate resistance'},
-        'timber': {'risk': 'medium-high', 'desc': 'Timber structure—flexible but less reliable'},
-        'stone_mud': {'risk': 'high', 'desc': 'Stone with mud mortar—very vulnerable to earthquakes'},
-        'brick_mud': {'risk': 'high', 'desc': 'Brick with mud mortar—poor seismic performance'},
-        'adobe_mud': {'risk': 'critical', 'desc': 'Adobe/mud construction—extremely fragile'},
-        'bamboo': {'risk': 'high', 'desc': 'Bamboo structure—limited structural integrity'},
-        'stone': {'risk': 'high', 'desc': 'Stone masonry—low ductility'},
-        'other': {'risk': 'unknown', 'desc': 'Superstructure type unknown'},
-    },
-    'foundation_type': {
-        'rc': {'risk': 'low', 'desc': 'RC foundation—excellent earthquake resilience'},
-        'cement_stone_brick': {'risk': 'medium', 'desc': 'Cement foundation—good stability'},
-        'mud_mortar_stone_brick': {'risk': 'high', 'desc': 'Mud mortar foundation—poor earthquake resistance'},
-        'bamboo_timber': {'risk': 'high', 'desc': 'Bamboo/timber foundation—weak base support'},
-        'other': {'risk': 'medium', 'desc': 'Foundation type unknown'},
-    },
-    'other_floor_type': {
-        'rcc_rb_rbc': {'risk': 'low', 'desc': 'RCC floor system—strong load distribution'},
-        'not_applicable': {'risk': 'low', 'desc': 'Single-story or ground floor—minimal risk'},
-        'timber_planck': {'risk': 'medium', 'desc': 'Timber plank floors—moderate flexibility'},
-        'timber_bamboo_mud': {'risk': 'high', 'desc': 'Traditional timber/mud floors—poor performance'},
-    },
-}
-
 BASELINE_VALUES = {
     'age_building': 30,
     'plinth_area_sq_ft': 800,
 }
 
-
-
-
-import pandas as pd
 #1. Setup (Run this once when your server starts)
 os.environ["GOOGLE_API_KEY"] = os.getenv("GOOGLE_API_KEY")
 embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 vector_db = Chroma(persist_directory="./my_local_database", embedding_function=embeddings)
 
 # We use the fast '8b' model to avoid server traffic jams!
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.2) 
+llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.2) #you can use any model of your choice here, but the smaller ones will be faster for testing!
 
 def generate_consultation_report(building_inputs, damage_grade, risk_level):
     """
@@ -294,13 +260,6 @@ def make_prediction(model_choice, age_building, plinth_area_sq_ft,
         'plinth_area_sq_ft': plinth_area_sq_ft
     }
 
-  # The ML did its math...
-# Now tell the AI to write the report!
-    # ai_report_markdown = generate_consultation_report(
-    #     building_inputs=inputs, 
-    #     damage_grade=damage_grade, 
-    #     risk_level=risk_level
-    # )
 
 # Add the report to the JSON you send back to the frontend
     return {

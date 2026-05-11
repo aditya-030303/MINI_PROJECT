@@ -40,7 +40,6 @@
 *,
 *::before,
 *::after {
-  box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
@@ -312,6 +311,7 @@ a {
   display: flex;
   align-items: center;
   padding: 80px 60px;
+  padding-top:20px;
   position: relative;
   overflow: hidden;
 }
@@ -931,6 +931,7 @@ input[type="number"]:focus {
   max-width: 900px;
   margin: 0 auto;
   padding: 70px 60px 100px;
+  padding-top: 20px;
 }
 
 .about-hero {
@@ -1077,6 +1078,7 @@ input[type="number"]:focus {
   max-width: 1000px;
   margin: 0 auto;
   padding: 70px 60px 100px;
+  padding-top: 20px;
 }
 
 .history-header {
